@@ -2,16 +2,20 @@
 
 A Unity Package containing all the necessary components to do VR networking with [Photon Fusion](https://www.photonengine.com/fusion)
 
-NOTE: FusionVR is still in beta, bugs, issues, unfinished features and such are to be expected.
-NOTE: This currently only support Fusion V1, however it will be updated to exclusively support Fusion V2.
+NOTE: FusionVR is still in beta, bugs, issues, unfinished features and such are to be expected.                                                                              
+NOTE: This currently only supports **Fusion V2** and will not support **Fusion V1 anymore**.                                                                                
+Note: This package was orginally owned by **fchb1239** being edited by **CoolPuppyKid** and **XynorVortex**.
 
 [![Download](https://img.shields.io/badge/Download-blue.svg)](https://github.com/fchb1239/FusionVR/releases/tag/1.0.0)
-[![Discord](https://img.shields.io/badge/Discord-blue.svg)](https://discord.gg/rRvnU846Bf)
-
+## XR Development Discord
+[![XR Development Discord](https://img.shields.io/badge/Discord-blue.svg)](https://discord.gg/rRvnU846Bf)
+## TheMoneyHub Discord
+[![TheMonkeyHub Discord](https://img.shields.io/badge/Discord-blue.svg)](https://discord.gg/tCaZWUZ3Mf)
+                                                                                                                                                                            
 ![FusionPreview1](https://github.com/fchb1239/FusionVR/assets/29258204/dd51f353-cbea-4947-896f-da7525317d4f)
 
 # Documentation
-The recommended Unity version is [2021.3.25.1](https://unity.com/releases/editor/whats-new/2021.3.25).
+The recommended Unity version is [2022+](https://unity.com/releases/editor/whats-new/2022.3.62f3#installs).
 
 You need the [Photon Fusion SDK](https://doc.photonengine.com/fusion/v1/getting-started/sdk-download) and [Photon Voice](https://assetstore.unity.com/packages/tools/audio/photon-voice-2-130518) installed to proceed.
 

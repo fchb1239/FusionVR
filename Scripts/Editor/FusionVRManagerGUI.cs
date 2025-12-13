@@ -1,15 +1,6 @@
 #if UNITY_EDITOR
-using System;
-using System.Net;
-using System.IO;
-using System.Reflection;
-using System.Collections;
-using System.Collections.Generic;
-
 using UnityEngine;
-using UnityEngine.Networking;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 
 namespace Fusion.VR.Editor
 {
@@ -17,96 +8,72 @@ namespace Fusion.VR.Editor
     public class FusionVRManagerGUI : UnityEditor.Editor
     {
         private static Texture2D logo;
+        private string roomInput = "";
 
         public override void OnInspectorGUI()
         {
-            if (logo == null)
-                logo = Resources.Load<Texture2D>("FusionVR/Assets/FusionVRLogoNoBackSmall");
-            GUILayout.Label(new GUIContent() { image = logo });
-
             FusionVRManager manager = (FusionVRManager)target;
 
-            base.OnInspectorGUI();
+            // Logo
+            if (logo == null)
+                logo = Resources.Load<Texture2D>("FusionVR/Assets/FusionVRLogoNoBackSmall");
+            if (logo != null)
+                GUILayout.Label(new GUIContent() { image = logo });
+
+            GUILayout.Space(5);
+
+            // Hide / Show button
+            if (GUILayout.Button(manager.hideInfo ? "Show IDs" : "Hide IDs"))
+                manager.hideInfo = !manager.hideInfo;
+
+            GUILayout.Space(5);
+
+            // Draw all properties, skipping hideInfo and replacing App IDs with "Hidden" if needed
+            SerializedProperty prop = serializedObject.GetIterator();
+            bool enterChildren = true;
+
+            while (prop.NextVisible(enterChildren))
+            {
+                enterChildren = false;
+
+                if (prop.name == "hideInfo")
+                    continue; // skip checkbox
+
+                if (prop.name == "FusionAppId" || prop.name == "VoiceAppId")
+                {
+                    if (manager.hideInfo)
+                    {
+                        EditorGUILayout.LabelField(prop.displayName + ": Hidden");
+                        continue;
+                    }
+                }
+
+                EditorGUILayout.PropertyField(prop, true);
+            }
+
+            serializedObject.ApplyModifiedProperties();
+
             GUILayout.Space(10);
 
-            // Set some default values
-            if (PrefabStageUtility.GetCurrentPrefabStage() == null)
+            // Show current lobby
+            EditorGUILayout.LabelField("Current Lobby:", manager.CurrentLobby);
+
+            GUILayout.Space(10);
+
+            // Room control buttons
+            EditorGUILayout.LabelField("Room Control", EditorStyles.boldLabel);
+            roomInput = EditorGUILayout.TextField("Room Name (optional)", roomInput);
+
+            if (GUILayout.Button("Join Room"))
             {
-                manager.CheckDefaultValues();
+                if (string.IsNullOrEmpty(roomInput))
+                    FusionVRManager.JoinRandomRoom(manager.DefaultQueue, manager.DefaultRoomLimit);
+                else
+                    FusionVRManager.JoinRandomRoom(roomInput, manager.DefaultRoomLimit);
             }
 
-            if (manager.Runner != null)
-            {
-                if (manager.Runner.IsConnectedToServer)
-                {
-                    GUILayout.Label($"State: {manager.Runner.State}");
-                    //GUILayout.Label($"Ping: {manager.Runner.State}");
-                    //GUILayout.Label($"Room: {(PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.Name : "Not in a room")}");
-                    if (!manager.JoinRoomOnConnect)
-                        if (GUILayout.Button(CreateContent("Join", "Join a random public lobby")))
-                            FusionVRManager.JoinRandomRoom("Default", 16);
-                }
-                else if (!manager.ConnectOnAwake)
-                    if (GUILayout.Button("Connect"))
-                        FusionVRManager.Connect();
-            }
-        }
-
-        private bool CheckForRig(FusionVRManager manager)
-        {
-            GameObject[] objects = FindObjectsOfType<GameObject>();
-
-            bool b = false;
-
-            if (manager.Head == null)
-            {
-                b = true;
-                foreach (GameObject obj in objects)
-                {
-                    if (obj.name.Contains("Camera") || obj.name.Contains("Head"))
-                    {
-                        manager.Head = obj.transform;
-                        break;
-                    }
-                }
-            }
-
-            if (manager.LeftHand == null)
-            {
-                b = true;
-                foreach (GameObject obj in objects)
-                {
-                    if (obj.name.Contains("Left") && (obj.name.Contains("Hand") || obj.name.Contains("Controller")))
-                    {
-                        manager.LeftHand = obj.transform;
-                        break;
-                    }
-                }
-            }
-
-            if (manager.RightHand == null)
-            {
-                b = true;
-                foreach (GameObject obj in objects)
-                {
-                    if (obj.name.Contains("Right") && (obj.name.Contains("Hand") || obj.name.Contains("Controller")))
-                    {
-                        manager.RightHand = obj.transform;
-                        break;
-                    }
-                }
-            }
-
-            return b;
-        }
-
-        private GUIContent CreateContent(string text, string tooltip)
-        {
-            return new GUIContent()
-            {
-                text = text,
-                tooltip = tooltip
-            };
+            if (GUILayout.Button("Leave Room"))
+                FusionVRManager.LeaveRoom();
         }
     }
 }
