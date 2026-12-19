@@ -14,6 +14,8 @@ namespace Fusion.VR.Player
             if (transform.root.GetComponent<FusionVRPlayer>() != null)
             {
                 FusionVRPlayer p = transform.root.GetComponent<FusionVRPlayer>();
+                if (p.Object == null || !p.Object.IsValid)
+                    return; // not spawned yet / despawned
                 if (!p.Object.HasInputAuthority)
                 {
                     transform.position = Vector3.Lerp(transform.position, target.position, Time.deltaTime * interpolationSpeed);
