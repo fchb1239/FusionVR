@@ -3,7 +3,14 @@
 A Unity Package containing all the necessary components to do VR networking with [Photon Fusion](https://www.photonengine.com/fusion)
 
 NOTE: FusionVR is still in beta, bugs, issues, unfinished features and such are to be expected.
-NOTE: This currently only support Fusion V1, however it will be updated to exclusively support Fusion V2.
+NOTE: This branch is ported to **Fusion 2 (tested against 2.1.3)** with `GameMode.AutoHostOrClient` (first player in a room code hosts, the rest join as clients). Fusion V1 is no longer supported here.
+
+Fusion 2 port changes:
+- Callbacks match the 2.1 `INetworkRunnerCallbacks` surface; host migration was removed.
+- `[Networked(OnChanged=...)]` -> `[Networked, OnChangedRender(...)]`; colour is `Color32`; cosmetics are sent one RPC per slot.
+- The three per-limb `NetworkTransform`s are replaced by one networked pose struct (head + hands) that the host copies from each player's input. Poses can be sent relative to a frame (`FusionVRManager.SetPoseFrame`), e.g. a vehicle seat, so riders stay attached to the vehicle on every peer.
+- Put this folder at `Assets/Resources/FusionVR/` (the editor script loads the logo from there). Enter your Fusion App ID on the `FusionVRManager` component.
+- Original script/prefab GUIDs are preserved; `FusionVRManager.cs.meta` was missing from the repo and was recreated from the GUID the prefab already referenced.
 
 [![Download](https://img.shields.io/badge/Download-blue.svg)](https://github.com/fchb1239/FusionVR/releases/tag/1.0.0)
 [![Discord](https://img.shields.io/badge/Discord-blue.svg)](https://discord.gg/rRvnU846Bf)

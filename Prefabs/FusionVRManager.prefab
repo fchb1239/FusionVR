@@ -24,13 +24,13 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9218801851093528444}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &9218801851093528445
 MonoBehaviour:
@@ -46,7 +46,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   FusionAppId: 
   VoiceAppId: 
-  Region: eu
+  Region: 
   Head: {fileID: 0}
   LeftHand: {fileID: 0}
   RightHand: {fileID: 0}
@@ -54,7 +54,7 @@ MonoBehaviour:
   DefaultUsername: Player
   DefaultQueue: Default
   DefaultRoomLimit: 100
-  NetworkingMode: 2
+  NetworkingMode: 6
   NetworkedPlayerPrefab:
     RawGuidValue: 8b86c5cabe0350c4aba3e1c772a16a98
   VoiceAndRunner: {fileID: 8365386202235138203, guid: 0b0d68a494d9f7040ab1e02ce8797914, type: 3}

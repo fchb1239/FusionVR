@@ -33,7 +33,8 @@ namespace Fusion.VR
         [Header("Networking")]
         public string DefaultQueue = "Default";
         public int DefaultRoomLimit = 100; // We love Fusion
-        public GameMode NetworkingMode = GameMode.Shared; // P2P by default!!
+        [Tooltip("Fusion 2: AutoHostOrClient = first player in a room code hosts, everyone else joins as a client")]
+        public GameMode NetworkingMode = GameMode.AutoHostOrClient;
         public NetworkPrefabRef NetworkedPlayerPrefab;
         public GameObject VoiceAndRunner;
 
@@ -53,7 +54,33 @@ namespace Fusion.VR
         [NonSerialized]
         public Dictionary<string, string> Cosmetics = new Dictionary<string, string>();
 
-        public static Action<NetworkRunner> OnHostMigrationResume;
+        /// <summary>Fired on every peer when a player's networked avatar object has spawned (after Spawned()).</summary>
+        public static Action<FusionVRPlayer> OnPlayerSpawned;
+
+        // Pose frame: when set (e.g. while seated in a moving vehicle), head/hand poses are sent relative to this
+        // transform so remote peers re-anchor them to *their* copy of the vehicle instead of the sender's world pose.
+        public static Transform PoseFrame { get; private set; }
+        public static NetworkId PoseFrameId { get; private set; }
+
+        public static void SetPoseFrame(Transform frame, NetworkId id)
+        {
+            PoseFrame = frame;
+            PoseFrameId = frame != null ? id : default;
+        }
+
+        // One scene manager per runner, living on the runner object so it dies with it
+        // (the V1 code added a new component to the manager on every join attempt).
+        private NetworkSceneManagerDefault GetSceneManager()
+        {
+            GameObject host = Runner.gameObject;
+            return host.GetComponent<NetworkSceneManagerDefault>() ?? host.AddComponent<NetworkSceneManagerDefault>();
+        }
+
+        private SceneRef CurrentScene()
+        {
+            int index = UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex;
+            return index >= 0 ? SceneRef.FromIndex(index) : default;
+        }
 
         private void Start()
         {
@@ -96,10 +123,10 @@ namespace Fusion.VR
             if (b)
             {
                 if (string.IsNullOrEmpty(FusionAppId))
-                    FusionAppId = Photon.Realtime.PhotonAppSettings.Instance.AppSettings.AppIdFusion;
+                    FusionAppId = Photon.Realtime.PhotonAppSettings.Global.AppSettings.AppIdFusion;
 
                 if (string.IsNullOrEmpty(VoiceAppId))
-                    VoiceAppId = Photon.Realtime.PhotonAppSettings.Instance.AppSettings.AppIdVoice;
+                    VoiceAppId = Photon.Realtime.PhotonAppSettings.Global.AppSettings.AppIdVoice;
 
                 Debug.Log("Attempted to set default values");
             }
@@ -107,7 +134,7 @@ namespace Fusion.VR
 
         private bool CheckForRig(FusionVRManager manager)
         {
-            GameObject[] objects = FindObjectsOfType<GameObject>();
+            GameObject[] objects = FindObjectsByType<GameObject>(FindObjectsSortMode.None);
 
             bool b = false;
 
@@ -173,13 +200,12 @@ namespace Fusion.VR
 
             GameObject voiceAndRunner = Instantiate(Manager.VoiceAndRunner);
 
-            NetworkProjectConfig.Global.EnableHostMigration = true;
-            NetworkProjectConfig.Global.HostMigrationSnapshotInterval = 5;
-            Photon.Realtime.PhotonAppSettings.Instance.AppSettings.AppIdFusion = Manager.FusionAppId;
-            Photon.Realtime.PhotonAppSettings.Instance.AppSettings.AppIdVoice = Manager.VoiceAppId;
+            // Fusion 2: host migration was removed from this port (Host topology, see README).
+            Photon.Realtime.PhotonAppSettings.Global.AppSettings.AppIdFusion = Manager.FusionAppId;
+            Photon.Realtime.PhotonAppSettings.Global.AppSettings.AppIdVoice = Manager.VoiceAppId;
 
             if (!string.IsNullOrEmpty(Manager.Region))
-                Photon.Realtime.PhotonAppSettings.Instance.AppSettings.FixedRegion = Manager.Region;
+                Photon.Realtime.PhotonAppSettings.Global.AppSettings.FixedRegion = Manager.Region;
 
             //Manager.State = ConnectionState.Connecting;
             Manager.Runner = voiceAndRunner.GetComponent<NetworkRunner>();
@@ -190,12 +216,12 @@ namespace Fusion.VR
                 Manager.VoiceClient = voiceAndRunner.GetComponent<FusionVoiceClient>();
             }
 
-            Debug.Log($"Connected - FusionAppId: {Photon.Realtime.PhotonAppSettings.Instance.AppSettings.AppIdFusion} VoiceAppId: {Photon.Realtime.PhotonAppSettings.Instance.AppSettings.AppIdVoice}");
+            Debug.Log($"Connected - FusionAppId: {Photon.Realtime.PhotonAppSettings.Global.AppSettings.AppIdFusion} VoiceAppId: {Photon.Realtime.PhotonAppSettings.Global.AppSettings.AppIdVoice}");
 
             if (Manager.JoinRoomOnConnect)
             {
                 Debug.Log("Joining room on connect");
-                JoinRandomRoom(Manager.DefaultQueue, Manager.DefaultRoomLimit);
+                _ = JoinRandomRoom(Manager.DefaultQueue, Manager.DefaultRoomLimit);
             }
 
             return true;
@@ -308,7 +334,9 @@ namespace Fusion.VR
         /// </summary>
         public static bool Disconnect()
         {
-            Manager.Runner.Disconnect(Manager.Runner.LocalPlayer);
+            if (Manager.Runner == null)
+                return false;
+            Manager.Runner.Shutdown();
             return true;
         }
 
@@ -347,7 +375,8 @@ namespace Fusion.VR
                 GameMode = Manager.NetworkingMode,
                 SessionProperties = roomProperties,
                 PlayerCount = maxPlayers,
-                SceneManager = Manager.gameObject.AddComponent<NetworkSceneManagerDefault>()
+                Scene = Manager.CurrentScene(),
+                SceneManager = Manager.GetSceneManager()
             });
 
             if (!result.Ok)
@@ -399,7 +428,8 @@ namespace Fusion.VR
                 SessionProperties = roomProperties,
                 PlayerCount = maxPlayers,
                 SessionName = roomCode,
-                SceneManager = Manager.gameObject.AddComponent<NetworkSceneManagerDefault>()
+                Scene = Manager.CurrentScene(),
+                SceneManager = Manager.GetSceneManager()
             });
 
             if (!result.Ok)

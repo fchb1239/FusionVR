@@ -52,54 +52,6 @@ namespace Fusion.VR.Editor
             }
         }
 
-        private bool CheckForRig(FusionVRManager manager)
-        {
-            GameObject[] objects = FindObjectsOfType<GameObject>();
-
-            bool b = false;
-
-            if (manager.Head == null)
-            {
-                b = true;
-                foreach (GameObject obj in objects)
-                {
-                    if (obj.name.Contains("Camera") || obj.name.Contains("Head"))
-                    {
-                        manager.Head = obj.transform;
-                        break;
-                    }
-                }
-            }
-
-            if (manager.LeftHand == null)
-            {
-                b = true;
-                foreach (GameObject obj in objects)
-                {
-                    if (obj.name.Contains("Left") && (obj.name.Contains("Hand") || obj.name.Contains("Controller")))
-                    {
-                        manager.LeftHand = obj.transform;
-                        break;
-                    }
-                }
-            }
-
-            if (manager.RightHand == null)
-            {
-                b = true;
-                foreach (GameObject obj in objects)
-                {
-                    if (obj.name.Contains("Right") && (obj.name.Contains("Hand") || obj.name.Contains("Controller")))
-                    {
-                        manager.RightHand = obj.transform;
-                        break;
-                    }
-                }
-            }
-
-            return b;
-        }
-
         private GUIContent CreateContent(string text, string tooltip)
         {
             return new GUIContent()
