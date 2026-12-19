@@ -188,6 +188,8 @@ namespace Fusion.VR
         /// Connects to Photon using the specified AppId and VoiceAppId
         /// </summary>
         /// <summary>Applies a Photon region code ("ussc", "eu", "asia"...) to this manager and to the Fusion fixed-region setting. Call before Connect / StartGame.</summary>
+        public static string FixedRegion => Photon.Realtime.PhotonAppSettings.Global.AppSettings.FixedRegion;
+
         public static void SetRegion(string code)
         {
             Manager.Region = code ?? "";
