@@ -86,10 +86,13 @@ namespace Fusion.VR
         {
             if (Manager == null)
                 Manager = this;
-            else
+            else if (Manager != this)
             {
-                Debug.LogError("There can't be multiple PhotonVRManagers in a scene");
-                Application.Quit();
+                // A manager already survived from an earlier scene (Stoneworks: Loading -> Main). Keep that one (it owns the runner),
+                // hand it this scene's rig, and drop this duplicate.
+                Manager.Head = Head; Manager.LeftHand = LeftHand; Manager.RightHand = RightHand;
+                Destroy(gameObject);
+                return;
             }
 
             DontDestroyOnLoad(Head.root);
@@ -184,6 +187,21 @@ namespace Fusion.VR
         /// <summary>
         /// Connects to Photon using the specified AppId and VoiceAppId
         /// </summary>
+        /// <summary>Applies a Photon region code ("ussc", "eu", "asia"...) to this manager and to the Fusion fixed-region setting. Call before Connect / StartGame.</summary>
+        public static void SetRegion(string code)
+        {
+            Manager.Region = code ?? "";
+            Photon.Realtime.PhotonAppSettings.Global.AppSettings.FixedRegion = Manager.Region;
+        }
+
+        /// <summary>Shuts down and forgets the current runner so the next Connect() makes a fresh one (needed to change region).</summary>
+        public static void ResetRunner()
+        {
+            var old = Manager.Runner;
+            Manager.Runner = null; Manager.VoiceClient = null; Manager.playerCache.Clear();
+            if (old != null) _ = old.Shutdown();
+        }
+
         public static bool Connect()
         {
             if (Manager.Runner != null)

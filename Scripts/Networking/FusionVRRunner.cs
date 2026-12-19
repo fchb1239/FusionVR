@@ -18,6 +18,7 @@ namespace Fusion.VR.Networking
         // Hooks for game code (Stoneworks vehicle networking) so it needs no second INetworkRunnerCallbacks object.
         public static event Action<NetworkRunner, PlayerRef> PlayerJoined, PlayerLeft;
         public static event Action<NetworkRunner> RunnerShutdown;
+        public static event Action<NetworkRunner, List<SessionInfo>> SessionListChanged;
         public static event Action<NetworkRunner, PlayerRef, ReliableKey, byte[]> ReliableReceived;
 
         public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
@@ -88,12 +89,13 @@ namespace Fusion.VR.Networking
         {
             Debug.Log($"Runner shutdown: {shutdownReason}");
             RunnerShutdown?.Invoke(runner);
-            if (FusionVRManager.Manager != null)
+            // a late shutdown from an old runner must not clear the manager's *new* runner
+            if (FusionVRManager.Manager != null && (FusionVRManager.Manager.Runner == runner || FusionVRManager.Manager.Runner == null))
             {
                 FusionVRManager.Manager.playerCache.Clear();
                 FusionVRManager.Manager.Runner = null;
+                FusionVRManager.SetPoseFrame(null, default);
             }
-            FusionVRManager.SetPoseFrame(null, default);
             Destroy(gameObject);
         }
 
@@ -104,7 +106,7 @@ namespace Fusion.VR.Networking
 #pragma warning disable CS0618 // SimulationMessagePtr is obsolete in 2.x but still part of the interface
         public void OnUserSimulationMessage(NetworkRunner runner, SimulationMessagePtr message) { }
 #pragma warning restore CS0618
-        public void OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList) { }
+        public void OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList) => SessionListChanged?.Invoke(runner, sessionList);
         public void OnCustomAuthenticationResponse(NetworkRunner runner, Dictionary<string, object> data) { }
         // Host migration is not part of this port; with a lost host the session ends (OnShutdown).
         public void OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken) { }
